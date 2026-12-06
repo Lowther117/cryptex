@@ -28,9 +28,8 @@ or file leaves the computer.
 | `python cryptex.py` | Any platform, if you already have Python 3.9+ with tkinter and the requirements installed. |
 | `Cryptex selftest` | Runs all 125 tools and writes `cryptex-selftest.txt` (`python cryptex.py selftest` does the same from source). The build scripts do this for you and refuse to claim success if anything fails, or if no report is written. |
 
-The repository is deliberately flat — no Windows/Mac subfolders. The extension
-already says which operating system a file is for, and `%~dp0` / `$(dirname
-"$0")` assumptions break the moment files move.
+There are no separate Windows and Mac folders: the extension already says
+which operating system a file is for.
 
 **First build on a clean machine takes a few minutes** (Python, Homebrew,
 wheels, PyInstaller). After that it is about ninety seconds. Watch
