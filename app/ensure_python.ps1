@@ -60,7 +60,14 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
   try {
     winget install --id Python.Python.3.12 --scope user --silent `
       --accept-package-agreements --accept-source-agreements | Out-Host
-    $installed = $true
+    # winget does not throw on failure; check its exit code and whether a
+    # usable interpreter actually appeared before trusting it
+    if ($LASTEXITCODE -eq 0) {
+      $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" +
+                  [System.Environment]::GetEnvironmentVariable("Path","User")
+      if (Find-Python) { $installed = $true }
+    }
+    if (-not $installed) { Write-Host "winget did not produce a usable Python; using the python.org installer." }
   } catch { Write-Host "winget failed: $_" }
 }
 if (-not $installed) {
