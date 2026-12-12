@@ -206,14 +206,6 @@ tool(id="vigenere-solve", name="Vigenère solver", category=CAT,
      action_label="Solve")
 
 
-def index_of_coincidence(letters):
-    n = len(letters)
-    if n < 2:
-        return 0.0
-    counts = {c: letters.count(c) for c in set(letters)}
-    return sum(v * (v - 1) for v in counts.values()) / (n * (n - 1))
-
-
 def _vig_solve(text, maxlen):
     """Try every key length, solve each, then pick with a description-length
     penalty so a *multiple* of the real key (which fits just as well) loses."""
