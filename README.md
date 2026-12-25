@@ -869,6 +869,7 @@ cryptexlib/
   core.py             the Tool/Param/Result registry everything else plugs into
   ui.py               the window - built entirely from the registry
   theme.py            phosphor, dark and light palettes (shared house theme)
+  scrolling.py        two-finger trackpad and mouse-wheel scrolling (shared with my other apps)
   registry.py         imports every tool module (the only wiring there is)
   identify.py         "what is this?"
   encodings.py        Base-N, web encodings, Morse, Braille, Baudot, Bacon, tap

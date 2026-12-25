@@ -17,7 +17,7 @@ import webbrowser
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import theme
+from . import scrolling, theme
 from .core import (CATEGORY_ORDER, REGISTRY, Param, Result, Tool, ToolError,
                    app_dir, as_result, by_category, default_save_dir, downloads_dir,
                    search, settings_path)
@@ -95,7 +95,6 @@ class App(ttk.Frame):
         self.menus = []
         self.guide_win = None
         self.guide_txt = None
-        self._wheel_rem = ("", 0.0)     # (widget path, fractional scroll carried over)
         self._walk_gen = 0              # bumped to abandon an older folder count
 
         root.title(f"{APP} — encoder / decoder toolbox")
@@ -104,7 +103,7 @@ class App(ttk.Frame):
         self.pack(fill="both", expand=True)
         self._build_menu()
         self._build()
-        self._bind_wheel()
+        scrolling.install(root)     # two fingers / wheel scroll whatever is under the pointer
         self._populate()
         root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.after(80, self._pump)
@@ -365,74 +364,6 @@ class App(ttk.Frame):
                 self.guide_txt.tag_configure("h1", foreground=c["accent"])
             except tk.TclError:
                 self.guide_win = self.guide_txt = None
-
-    # --------------------------------------------------------- mouse wheel
-
-    _SCROLLABLE = ("Text", "Treeview", "Listbox", "Canvas")
-    _WHEEL_SEQS = ("<MouseWheel>", "<Shift-MouseWheel>",
-                   "<Button-4>", "<Button-5>", "<Shift-Button-4>", "<Shift-Button-5>")
-
-    def _bind_wheel(self):
-        """One wheel handler for the whole window.
-
-        Tk's own class bindings scroll whichever widget has focus by a
-        whole page-ish jump, and on Windows and macOS the deltas mean
-        different things. This replaces them: the widget under the pointer
-        scrolls, in small steps, and a scrollable child never hands the
-        wheel on to a scrollable parent."""
-        for cls in self._SCROLLABLE:
-            for seq in self._WHEEL_SEQS:
-                self.root.bind_class(cls, seq, self._on_wheel)
-        for seq in self._WHEEL_SEQS:
-            self.root.bind_all(seq, self._on_wheel, add="+")
-        for seq in ("<Button-6>", "<Button-7>"):        # X11 horizontal wheel, Tk 8.7+
-            try:
-                self.root.bind_all(seq, self._on_wheel, add="+")
-            except tk.TclError:
-                pass
-
-    def _on_wheel(self, event):
-        tkc = self.root.tk
-        num = getattr(event, "num", 0)
-        if isinstance(num, str):
-            num = 0
-        if num in (4, 6):
-            notches = -1.0
-        elif num in (5, 7):
-            notches = 1.0
-        else:
-            delta = getattr(event, "delta", 0) or 0
-            if not delta:
-                return None
-            # macOS reports small raw units; Windows and X11 report multiples
-            # of 120 (precision touchpads send fractions, hence the carry).
-            notches = -float(delta) if sys.platform == "darwin" else -delta / 120.0
-        horizontal = num in (6, 7) or bool(getattr(event, "state", 0) & 0x0001)
-        try:
-            path = str(tkc.call("winfo", "containing", event.x_root, event.y_root))
-        except tk.TclError:
-            path = ""
-        if not path:
-            path = str(getattr(event.widget, "_w", event.widget))
-        try:
-            while path and str(tkc.call("winfo", "class", path)) not in self._SCROLLABLE:
-                path = str(tkc.call("winfo", "parent", path))
-        except tk.TclError:
-            return None
-        if not path:
-            return None
-        per_notch = 1.0 if sys.platform == "darwin" else 3.0    # lines per click
-        want = notches * per_notch
-        if self._wheel_rem[0] == path:
-            want += self._wheel_rem[1]
-        steps = int(want)
-        self._wheel_rem = (path, want - steps)
-        if steps:
-            try:
-                tkc.call(path, "xview" if horizontal else "yview", "scroll", steps, "units")
-            except tk.TclError:
-                pass
-        return "break"
 
     # ------------------------------------------------------------- sidebar
 
